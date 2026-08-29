@@ -8,6 +8,22 @@ const {
 const { getUserMasterChefBalances } = require("../helper/masterchef");
 const apps = require("./apps.json");
 
+const LP_ADDRESS_RESOLVERS = Object.freeze({
+  identity: (output) => output,
+  first: (output) => output?.[0],
+});
+
+function resolveLPAddress(selector) {
+  if (!selector) return null;
+
+  const resolver = LP_ADDRESS_RESOLVERS[selector];
+  if (!resolver) {
+    throw new Error(`Unsupported LP address resolver: ${selector}`);
+  }
+
+  return resolver;
+}
+
 async function defaultTVL({ balances, chain, block, app }) {
   const farms = await getUnoFarms({ chain, block, factory: app.factory });
   const promises = [];
@@ -22,7 +38,7 @@ async function defaultTVL({ balances, chain, block, app }) {
           block,
           chain,
           poolInfoABI: app.poolInfoABI[k],
-          getLPAddress: app.getLPAddress[k] ? eval(app.getLPAddress[k]) : null,
+          getLPAddress: resolveLPAddress(app.getLPAddress?.[k]),
         })
       );
     }
